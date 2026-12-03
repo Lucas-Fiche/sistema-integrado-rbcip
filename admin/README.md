@@ -1,8 +1,8 @@
 # Dashboard de Gestão — acesso e administração
 
 O painel (`admin/index.html`) é restrito à equipe. O login é por **e-mail + senha**
-(diferente dos formulários, que usam CPF + código). Só quem tem `is_staff = true`
-em `pessoas` consegue ver qualquer dado — a restrição é garantida por RLS no banco.
+(diferente dos formulários, que usam CPF + código). Só quem tem um perfil ativo
+(`pessoas.papel`) consegue ver qualquer dado — a restrição é garantida por RLS no banco.
 
 ## Pré-requisitos (uma vez)
 
@@ -15,46 +15,73 @@ em `pessoas` consegue ver qualquer dado — a restrição é garantida por RLS n
 3. Confirme que o template **Authentication → Emails → Reset password** contém
    o link (`{{ .ConfirmationURL }}` — é o padrão).
 
-## Definir a senha do primeiro admin (você)
+## Usuários do painel (perfis e convites)
 
-Você já tem conta (criada ao usar os formulários) e já está marcado como staff.
-Para criar sua senha:
+A aba **👥 Usuários** (`admin/usuarios.html`, só para administradores) gerencia
+quem acessa o painel, sem SQL:
 
-1. Abra `admin/index.html` → clique em **"Esqueci / definir minha senha"**.
-2. Informe seu e-mail → você recebe um link → defina a senha.
-3. Volte e entre com **e-mail + senha**.
+| Perfil | Pode |
+|---|---|
+| **Administrador** | Tudo, inclusive gerenciar usuários |
+| **Gestor** | Ver tudo, alterar status e reenviar recibos |
+| **Consulta** | Só visualizar a Gestão e o Acompanhamento |
 
-## Adicionar um novo admin
+- **Adicionar usuário:** nome, CPF, e-mail e perfil. Quem ainda não tem conta
+  recebe um **convite** por e-mail; quem já usa os formulários recebe o link para
+  **definir a senha**. Depois a pessoa entra no painel com e-mail e senha.
+- **Gerenciar:** trocar o perfil, reenviar o link de senha, **desativar**
+  (corta o acesso na hora, dá para reativar) ou **remover da equipe** (o cadastro
+  continua; a pessoa só perde o painel e segue usando os formulários).
+- Ninguém altera o próprio acesso (outro administrador precisa fazer isso).
+- **Histórico de acessos:** toda mudança fica registrada com autor e data, e o
+  registro não pode ser editado nem apagado pela API.
 
-**Caso A — a pessoa já usa os formulários** (já tem conta de autenticação):
+As regras valem no banco (RLS e funções), não só na tela: o perfil Consulta não
+consegue alterar status nem chamando a API direto.
+
+### Instalação (uma vez, nesta ordem)
+
+1. **SQL:** rode [`supabase/schema_usuarios.sql`](../supabase/schema_usuarios.sql)
+   no SQL Editor. Quem hoje tem `is_staff = true` vira **Administrador**, então
+   ninguém perde acesso. Pode ser executado de novo sem problema.
+2. **Edge Function:** publique `supabase/functions/gerenciar-usuarios` com
+   **Verify JWT LIGADO** (o padrão):
+   - Painel: Edge Functions → *Deploy a new function* → nome `gerenciar-usuarios`
+     → cole o `index.ts`.
+   - CLI: `supabase functions deploy gerenciar-usuarios`
+
+   Ela usa `SUPABASE_URL` e `SUPABASE_SERVICE_ROLE_KEY`, que o Supabase já
+   injeta. Nenhuma chave vai para o navegador.
+3. **Redirect URL:** confirme que a página de definir senha está em
+   **Authentication → URL Configuration → Redirect URLs**
+   (`https://solicitacoes.rbcip.org/admin/redefinir.html`). O convite e o link de
+   senha levam para lá.
+4. **E-mail de convite em português:** em **Authentication → Emails → Invite
+   user**, troque o modelo (o padrão é em inglês). Sugestão:
+   - Assunto: `Seu acesso ao painel do Sistema de Solicitações - RBCIP`
+   - Corpo:
+     ```html
+     <h2>Você recebeu acesso ao painel</h2>
+     <p>Você foi adicionado(a) ao painel de gestão do Sistema de Solicitações - RBCIP.</p>
+     <p>Clique no botão abaixo para definir sua senha. Depois, entre no painel com seu e-mail e essa senha.</p>
+     <p><a href="{{ .ConfirmationURL }}">Definir minha senha</a></p>
+     <p>Este link vale por tempo limitado e só pode ser usado uma vez.</p>
+     ```
+
+Antes do passo 1 o painel continua funcionando como antes (quem é `is_staff` tem
+acesso total); a aba Usuários só mostra o aviso para rodar o SQL.
+
+### Definir a própria senha
+
+Na tela de login do painel, **"Esqueci / definir minha senha"** envia o link para
+o e-mail informado. Serve também para quem esqueceu a senha.
+
+### Pelo SQL (emergência)
+
+Se nenhum administrador conseguir entrar:
 ```sql
-update pessoas set is_staff = true where cpf = 'CPF_SO_DIGITOS';
+update pessoas set papel = 'admin', painel_ativo = true where cpf = 'CPF_SO_DIGITOS';
 ```
-Depois, a pessoa usa **"Esqueci / definir minha senha"** para criar a senha.
-
-**Caso B — a pessoa nunca usou o sistema** (não tem conta ainda):
-1. Supabase → **Authentication → Users → Add user** → e-mail + senha (marque
-   **Auto Confirm User**).
-2. No SQL Editor:
-   ```sql
-   insert into pessoas (cpf, nome, email, tipo, is_staff, auth_user_id)
-   values ('CPF_SO_DIGITOS', 'Nome do Admin', 'admin@rbcip.org',
-           'nao_bolsista', true,
-           (select id from auth.users where lower(email) = 'admin@rbcip.org'))
-   on conflict (cpf) do update
-     set is_staff = true,
-         auth_user_id = excluded.auth_user_id,
-         email = excluded.email;
-   ```
-3. A pessoa entra com o e-mail + senha definidos no passo 1.
-
-## Remover um admin
-
-```sql
-update pessoas set is_staff = false where cpf = 'CPF_SO_DIGITOS';
-```
-(Opcional: apague o usuário em Authentication → Users se ele não precisar mais
-acessar os formulários.)
 
 ## Auditoria (quem alterou o quê)
 
@@ -79,8 +106,8 @@ INSERT/UPDATE/DELETE, então nem um admin consegue apagar ou editar o histórico
 
 ## Observações
 
-- **Só admins têm senha/painel.** Usuários comuns (bolsistas/colaboradores)
+- **Só a equipe tem senha/painel.** Usuários comuns (bolsistas/colaboradores)
   entram nos formulários por CPF + código e nunca definem senha. Mesmo que um
-  deles crie uma senha, sem `is_staff = true` o painel não mostra nada (RLS).
+  deles crie uma senha, sem perfil no painel nada aparece (RLS).
 - A sessão do painel é **persistente**: o admin loga uma vez e permanece logado
   no mesmo navegador até sair ou trocar de dispositivo.

@@ -28,6 +28,9 @@ let TODAS = [];
 let LISTA = [];
 let supa = null;
 let ABA = "pagamentos";
+// Perfil Consulta só visualiza: sem botões de status nem de reenvio
+// (o banco também recusa, isto só evita oferecer o que não funciona).
+let PODE_ALTERAR = false;
 
 /* Colunas específicas de cada formulário */
 const badgeStatus = (s) => `<span class="badge ${s}">${STATUS_LABEL[s] || s}</span>`;
@@ -120,7 +123,7 @@ async function init() {
   }
 
   const dados = await window.rbcipAuth.meusDados();
-  if (!dados || !dados.is_staff) {
+  if (!window.rbcipAuth.papel(dados)) {
     const { data: u } = await supa.auth.getUser();
     const uid = (u && u.user && u.user.id) || "—";
     const mail = (u && u.user && u.user.email) || "—";
@@ -139,7 +142,7 @@ async function init() {
   // Staff autenticado: mostra o dashboard
   areaLogin.innerHTML = "";
   areaDash.hidden = false;
-  document.getElementById("quem").textContent = "👤 " + (dados.nome || "Gestão");
+  PODE_ALTERAR = window.rbcipAuth.podeAlterar(window.rbcipAuth.prepararPainel(dados));
   document.getElementById("btn-sair").onclick = () => window.rbcipAuth.sair();
   configurarFiltros();
   configurarModal();
@@ -249,10 +252,11 @@ function renderAvisoEnvio() {
   caixa.innerHTML =
     `<span class="aviso-texto">⚠️ <b>${quantos}</b>${detalhe}. ` +
     "Enquanto o e-mail não chega, o pagamento não é processado.</span>" +
-    '<button type="button" class="btn-reenviar-todos" id="btn-reenviar-todos">↻ Reenviar todos</button>' +
+    (PODE_ALTERAR ? '<button type="button" class="btn-reenviar-todos" id="btn-reenviar-todos">↻ Reenviar todos</button>' : "") +
     '<p class="aviso-msg" id="aviso-envio-msg" hidden></p>';
 
-  document.getElementById("btn-reenviar-todos").onclick = (ev) =>
+  const btnTodos = document.getElementById("btn-reenviar-todos");
+  if (btnTodos) btnTodos.onclick = (ev) =>
     reenviarPendentes(pendentes.length, ev.currentTarget);
 }
 
@@ -505,9 +509,11 @@ function abrirDetalhe(sub) {
         (sub.recibo_enviado_em
           ? '<span class="email-quando">em ' + esc(fmtData(sub.recibo_enviado_em)) + "</span>"
           : "") +
-        '<button type="button" class="btn btn-secondary btn-reenviar" id="reenviar">' +
-          (e.chave === "ok" ? "↻ Enviar novamente" : "↻ Tentar enviar") +
-        "</button>" +
+        (PODE_ALTERAR
+          ? '<button type="button" class="btn btn-secondary btn-reenviar" id="reenviar">' +
+            (e.chave === "ok" ? "↻ Enviar novamente" : "↻ Tentar enviar") +
+            "</button>"
+          : "") +
       "</div>" +
       (sub.recibo_erro
         ? '<p class="email-motivo"><b>Motivo:</b> ' + esc(sub.recibo_erro) + "</p>"
@@ -533,6 +539,14 @@ function abrirDetalhe(sub) {
 
   // Botões de status
   const acoes = document.getElementById("acoes-status");
+  const rotuloStatus = document.querySelector(".modal-foot .rotulo");
+  if (rotuloStatus) rotuloStatus.textContent = PODE_ALTERAR ? "Alterar status:" : "Status:";
+  if (!PODE_ALTERAR) {
+    acoes.innerHTML = badgeStatus(sub.status) +
+      '<span class="so-consulta">Seu perfil é de consulta: para alterar o status, peça a um gestor ou administrador.</span>';
+    document.getElementById("modal-bg").classList.add("aberto");
+    return;
+  }
   acoes.innerHTML = STATUS
     .map((s) => `<button type="button" class="btn-status ${s === sub.status ? "ativo" : ""}" data-status="${s}">${STATUS_LABEL[s]}</button>`)
     .join("");

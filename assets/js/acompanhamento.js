@@ -112,7 +112,7 @@ async function init() {
   const sessao = await window.rbcipAuth.sessao();
   if (!sessao) { renderLogin(areaLogin); return; }
   const dados = await window.rbcipAuth.meusDados();
-  if (!dados || !dados.is_staff) {
+  if (!window.rbcipAuth.papel(dados)) {
     areaLogin.innerHTML =
       '<div class="centro"><div class="login-icon">⛔</div><h2>Acesso restrito</h2>' +
       '<p class="form-intro">Sua conta não tem permissão de gestão.</p>' +
@@ -122,7 +122,7 @@ async function init() {
   }
   areaLogin.innerHTML = "";
   areaDash.hidden = false;
-  document.getElementById("quem").textContent = "👤 " + (dados.nome || "Gestão");
+  window.rbcipAuth.prepararPainel(dados);
   document.getElementById("btn-sair").onclick = () => window.rbcipAuth.sair();
   ligarFiltros();
   await carregar();

@@ -1,0 +1,128 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Usuários do painel — RBCIP</title>
+  <link rel="icon" href="../assets/img/favicon.ico" sizes="any" />
+  <link rel="icon" type="image/png" href="../assets/img/favicon-32.png" sizes="32x32" />
+  <link rel="apple-touch-icon" href="../assets/img/apple-touch-icon.png" />
+  <link rel="stylesheet" href="../assets/css/styles.css" />
+  <link rel="stylesheet" href="../assets/css/admin.css" />
+</head>
+<body>
+  <header class="brand-bar">
+    <div class="brand-bar__inner">
+      <img class="brand-bar__logo" src="../assets/img/logo.png"
+           alt="RBCIP — pesquisa e inovação"
+           onerror="this.style.display='none';
+                    this.parentNode.querySelector('.brand-bar__texto').style.display='inline-flex';" />
+      <span class="brand-bar__texto">RBCIP <small>pesquisa e inovação</small></span>
+      <span class="brand-bar__divisor" aria-hidden="true"></span>
+      <span class="brand-bar__sistema">Sistema de Solicitações</span>
+    </div>
+  </header>
+
+  <div id="area-login"></div>
+
+  <main class="admin-wrap" id="area-dashboard" hidden>
+    <div class="page-head">
+      <div>
+        <h1 class="page-head__titulo">Usuários do painel</h1>
+        <p class="page-head__sub">Quem acessa a Gestão e o Acompanhamento, e o que cada um pode fazer</p>
+      </div>
+      <div class="admin-user">
+        <span id="quem"></span>
+        <a class="link-formularios" href="../index.html" target="_blank" rel="noopener" title="Abre em uma nova aba">📝 Formulários</a>
+        <button type="button" class="link-sair" id="btn-sair">Sair</button>
+      </div>
+    </div>
+
+    <div class="admin-top">
+      <nav class="dash-nav">
+        <a href="index.html"><span class="nav-ico" aria-hidden="true">🗂️</span> Gestão</a>
+        <a href="acompanhamento.html"><span class="nav-ico" aria-hidden="true">📊</span> Acompanhamento</a>
+        <a href="usuarios.html" id="nav-usuarios" class="ativo"><span class="nav-ico" aria-hidden="true">👥</span> Usuários</a>
+      </nav>
+      <button type="button" class="btn btn-primary us-adicionar" id="btn-adicionar">+ Adicionar usuário</button>
+    </div>
+
+    <div id="us-aviso"></div>
+
+    <section class="us-perfis" aria-label="Perfis de acesso">
+      <div class="us-perfil">
+        <span class="papel-tag papel-tag--admin">Administrador</span>
+        <p>Faz tudo: altera status, reenvia recibos e <b>gerencia os usuários</b> desta página.</p>
+      </div>
+      <div class="us-perfil">
+        <span class="papel-tag papel-tag--gestor">Gestor</span>
+        <p>Vê tudo, <b>altera o status</b> das solicitações e reenvia recibos. Não gerencia usuários.</p>
+      </div>
+      <div class="us-perfil">
+        <span class="papel-tag papel-tag--leitura">Consulta</span>
+        <p><b>Só visualiza</b> a Gestão e o Acompanhamento. Não altera nada.</p>
+      </div>
+    </section>
+
+    <div class="filtros us-filtros">
+      <div class="campo cresce">
+        <label for="u-busca">Buscar</label>
+        <input type="text" id="u-busca" placeholder="Nome, e-mail ou CPF" />
+      </div>
+      <div class="campo">
+        <label for="u-papel">Perfil</label>
+        <select id="u-papel">
+          <option value="">Todos</option>
+          <option value="admin">Administrador</option>
+          <option value="gestor">Gestor</option>
+          <option value="leitura">Consulta</option>
+        </select>
+      </div>
+      <div class="campo">
+        <label for="u-situacao">Situação</label>
+        <select id="u-situacao">
+          <option value="">Todas</option>
+          <option value="ativo">Ativo</option>
+          <option value="aguardando">Aguardando senha</option>
+          <option value="desativado">Desativado</option>
+        </select>
+      </div>
+    </div>
+
+    <div class="tabela-wrap">
+      <table class="subs us-tabela">
+        <thead>
+          <tr><th>Usuário</th><th>Perfil</th><th>Situação</th><th>Último acesso</th><th><span class="sr-only">Ações</span></th></tr>
+        </thead>
+        <tbody id="u-corpo"></tbody>
+      </table>
+      <div class="vazio" id="u-vazio" hidden>Nenhum usuário encontrado.</div>
+    </div>
+
+    <section class="us-historico">
+      <h2>Histórico de acessos</h2>
+      <p class="us-historico__sub">Quem deu, alterou ou retirou acessos. Este registro não pode ser apagado.</p>
+      <ul class="hist" id="u-historico"><li class="vazio-min">Carregando…</li></ul>
+    </section>
+  </main>
+
+  <!-- Modal: adicionar / gerenciar -->
+  <div class="modal-bg" id="modal-bg">
+    <div class="modal us-modal" role="dialog" aria-modal="true" aria-labelledby="modal-titulo">
+      <div class="modal-head">
+        <h2 id="modal-titulo"></h2>
+        <button type="button" class="modal-fechar" id="modal-fechar" aria-label="Fechar">×</button>
+      </div>
+      <div class="modal-body" id="modal-body"></div>
+      <div class="modal-foot" id="modal-foot"></div>
+    </div>
+  </div>
+
+  <footer class="site-footer">Sistema de Solicitações - RBCIP · v1.4</footer>
+
+  <script src="../assets/js/config.js"></script>
+  <script src="../assets/js/supabase.js"></script>
+  <script src="../assets/js/auth.js"></script>
+  <script src="../assets/js/usuarios.js"></script>
+</body>
+</html>

@@ -65,12 +65,19 @@ window.rbcipAuth = {
     const { data: u } = await supa.auth.getUser();
     const user = u && u.user;
     if (!user) return null;
-    const cols = "nome,email,cpf,telefone,rg,orgao_uf,chave_pix,is_staff";
+    // papel/painel_ativo vêm do schema_usuarios.sql. Antes de ele ser
+    // executado as colunas não existem: aí lê sem elas (painel segue
+    // funcionando como antes, só com is_staff).
+    let cols = "nome,email,cpf,telefone,rg,orgao_uf,chave_pix,is_staff,papel,painel_ativo";
     // email_login vem da sessão: é o e-mail de verdade da conta, imune a
     // divergências no cadastro. Use-o para identificar o usuário na tela.
     const extra = { email_login: user.email || null };
     let { data, error } = await supa
       .from("pessoas").select(cols).eq("auth_user_id", user.id).limit(1);
+    if (error && error.code === "42703") {
+      cols = "nome,email,cpf,telefone,rg,orgao_uf,chave_pix,is_staff";
+      ({ data, error } = await supa.from("pessoas").select(cols).eq("auth_user_id", user.id).limit(1));
+    }
     if (error) console.error("meusDados erro:", error);
     if (data && data[0]) return { ...data[0], ...extra };
     if (user.email) {
@@ -80,6 +87,37 @@ window.rbcipAuth = {
       if (data && data[0]) return { ...data[0], ...extra };
     }
     return null;
+  },
+
+  // Perfil no painel: "admin" | "gestor" | "leitura" | null (sem acesso).
+  // Sem a coluna papel (SQL de usuários ainda não executado), quem é
+  // is_staff continua com acesso total, como era antes.
+  papel(dados) {
+    if (!dados) return null;
+    if (!("papel" in dados)) return dados.is_staff ? "admin" : null;
+    return dados.papel && dados.painel_ativo !== false ? dados.papel : null;
+  },
+  podeAlterar(papel) { return papel === "admin" || papel === "gestor"; },
+  NOME_PAPEL: { admin: "Administrador", gestor: "Gestor", leitura: "Consulta" },
+
+  // Comum às páginas do painel: nome + perfil no topo, aba "Usuários"
+  // só para administradores e classe no <body> para o perfil Consulta.
+  prepararPainel(dados) {
+    const papel = this.papel(dados);
+    document.body.classList.toggle("papel-leitura", papel === "leitura");
+    const nav = document.getElementById("nav-usuarios");
+    if (nav) nav.hidden = papel !== "admin";
+    const quem = document.getElementById("quem");
+    if (quem) {
+      quem.replaceChildren(document.createTextNode("👤 " + ((dados && dados.nome) || "Gestão")));
+      if (papel) {
+        const tag = document.createElement("span");
+        tag.className = "papel-tag papel-tag--" + papel;
+        tag.textContent = this.NOME_PAPEL[papel] || papel;
+        quem.append(" ", tag);
+      }
+    }
+    return papel;
   },
 
   async sair() {
