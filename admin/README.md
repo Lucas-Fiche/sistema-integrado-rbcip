@@ -56,17 +56,22 @@ consegue alterar status nem chamando a API direto.
    **Authentication → URL Configuration → Redirect URLs**
    (`https://solicitacoes.rbcip.org/admin/redefinir.html`). O convite e o link de
    senha levam para lá.
-4. **E-mail de convite em português:** em **Authentication → Emails → Invite
-   user**, troque o modelo (o padrão é em inglês). Sugestão:
-   - Assunto: `Seu acesso ao painel do Sistema de Solicitações - RBCIP`
-   - Corpo:
-     ```html
-     <h2>Você recebeu acesso ao painel</h2>
-     <p>Você foi adicionado(a) ao painel de gestão do Sistema de Solicitações - RBCIP.</p>
-     <p>Clique no botão abaixo para definir sua senha. Depois, entre no painel com seu e-mail e essa senha.</p>
-     <p><a href="{{ .ConfirmationURL }}">Definir minha senha</a></p>
-     <p>Este link vale por tempo limitado e só pode ser usado uma vez.</p>
-     ```
+4. **E-mails no padrão visual da RBCIP:** o Supabase manda os e-mails de acesso
+   com modelos próprios (em inglês). Troque pelos modelos prontos de
+   [`supabase/templates/`](../supabase/templates/), no mesmo visual dos e-mails
+   de recibo. Em **Authentication → Emails**, em cada modelo, cole o arquivo
+   inteiro no corpo (modo HTML/Source) e ajuste o assunto:
+
+   | Modelo do Supabase | Arquivo | Assunto sugerido |
+   |---|---|---|
+   | **Invite user** | `convite.html` | Seu acesso ao painel do Sistema de Solicitações - RBCIP |
+   | **Reset password** | `redefinir-senha.html` | Defina sua senha do painel - RBCIP |
+
+   O de senha também é o que chega quando você adiciona alguém que já usa os
+   formulários, quando usa "Enviar link de senha" e no "Esqueci minha senha".
+   Os modelos usam as variáveis `{{ .ConfirmationURL }}`, `{{ .Email }}` e
+   `{{ .Data.nome }}` (o nome informado no convite; sem ele, o texto diz só
+   "Olá!"). Não apague essas variáveis ao editar.
 
 Antes do passo 1 o painel continua funcionando como antes (quem é `is_staff` tem
 acesso total); a aba Usuários só mostra o aviso para rodar o SQL.
