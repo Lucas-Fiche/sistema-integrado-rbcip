@@ -720,3 +720,90 @@
     });
   };
 })();
+
+/* =============================================================
+   Tipo de diária (forms/diarias.html)
+   Uma página só para colaboradores e bolsistas. A pessoa escolhe o
+   tipo primeiro; até lá o resto do formulário fica oculto, para não
+   ser preenchido "no automático" sem essa decisão. A escolha troca
+   cfg.id, que o envio (app.js) e o resumo (resumo.js) leem na hora.
+   ============================================================= */
+(function () {
+  "use strict";
+
+  const TIPOS = {
+    "diarias-colaboradores": {
+      titulo: "Formulário de Solicitação de Diárias para Colaboradores",
+      sub: "Geração do termo de solicitação de diárias para colaboradores.",
+      secao: "Dados do Colaborador",
+    },
+    "diarias-bolsistas": {
+      titulo: "Formulário de Solicitação de Diárias para Bolsistas",
+      sub: "Geração do termo de solicitação de diárias para bolsistas pré-cadastrados.",
+      secao: "Dados do Bolsista",
+    },
+  };
+  const PADRAO = {
+    titulo: "Formulário de Solicitação de Diárias",
+    sub: "Geração do termo de solicitação de diárias para colaboradores e bolsistas.",
+    secao: "Dados do Beneficiário",
+  };
+
+  // Troca só o texto do título da seção, mantendo o número
+  function tituloSecao(h2, texto, num) {
+    if (!h2) return;
+    const n = h2.querySelector(".num");
+    if (n && num) n.textContent = num;
+    [...h2.childNodes].forEach((c) => { if (c !== n) c.remove(); });
+    h2.append(texto);
+  }
+
+  window.ativarTipoDiaria = function (cfg) {
+    const form = document.getElementById("form");
+    if (!form) return;
+    const radios = [...form.querySelectorAll('input[name="tipo_diaria"]')];
+    const h1 = document.getElementById("titulo-diaria");
+    const sub = document.getElementById("sub-diaria");
+    const pendente = document.getElementById("tipo-pendente");
+    const secao = () => form.querySelector("#secao-colaborador .section-title");
+    let visivel = null;
+
+    function aplicar() {
+      const marcado = radios.find((r) => r.checked);
+      const id = marcado ? marcado.dataset.form : "diarias";
+      const t = TIPOS[id] || PADRAO;
+      cfg.id = id;
+      cfg.titulo = t.titulo;
+      if (h1) h1.textContent = t.titulo;
+      if (sub) sub.textContent = t.sub;
+      document.title = (marcado ? t.titulo.replace("Formulário de ", "") : "Solicitação de Diárias") + " — RBCIP";
+      tituloSecao(secao(), t.secao, "2");
+
+      const mostrar = !!marcado;
+      form.querySelectorAll("[data-depois-do-tipo]").forEach((el) => { el.hidden = !mostrar; });
+      if (pendente) pendente.hidden = mostrar;
+      // O mapa do trajeto pode ter sido criado com a seção oculta (rascunho
+      // restaurado): o resize faz o Leaflet medir de novo o tamanho real.
+      if (mostrar && visivel === false) setTimeout(() => window.dispatchEvent(new Event("resize")), 0);
+      visivel = mostrar;
+    }
+
+    radios.forEach((r) => r.addEventListener("change", aplicar));
+    form.addEventListener("reset", () => setTimeout(aplicar, 0));
+    aplicar();
+  };
+
+  // Links antigos (diarias-colaboradores.html / diarias-bolsistas.html)
+  // chegam com ?tipo=colaborador|bolsista e já abrem com o tipo marcado.
+  window.preselecionarTipoDiaria = function () {
+    let tipo = "";
+    try { tipo = (new URLSearchParams(location.search).get("tipo") || "").toLowerCase(); } catch (_) { return; }
+    const valor = { colaborador: "Colaborador", bolsista: "Bolsista" }[tipo];
+    if (!valor) return;
+    const r = document.querySelector(`input[name="tipo_diaria"][value="${valor}"]`);
+    if (r && !r.checked) {
+      r.checked = true;
+      r.dispatchEvent(new Event("change", { bubbles: true }));
+    }
+  };
+})();

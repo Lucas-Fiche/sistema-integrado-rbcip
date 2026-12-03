@@ -519,6 +519,25 @@ input[type="checkbox"], input[type="radio"] {
 .options .option:has(.other-input) { grid-column: 1 / -1; align-items: center; }
 .option .other-input { margin-top: 8px; }
 
+/* Diárias: escolha entre colaborador e bolsista (dois cartões lado a lado) */
+.tipo-diaria { grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 12px; }
+.tipo-opcao { padding: 16px 18px; }
+.tipo-opcao input { margin-top: 4px; }
+.tipo-opcao > span { display: flex; flex-direction: column; gap: 4px; }
+.tipo-opcao__nome { font-size: 1.05rem; color: var(--indigo); }
+.tipo-opcao__texto { font-size: 0.9rem; line-height: 1.5; color: #3f5366; }
+.tipo-opcao__texto b { color: var(--text); }
+.tipo-duvida { margin: 16px 0 0; }
+.tipo-pendente {
+  margin: 0 0 20px;
+  padding: 18px 20px;
+  border: 1px dashed var(--border-forte);
+  border-radius: var(--radius);
+  color: var(--muted);
+  text-align: center;
+  font-size: 0.95rem;
+}
+
 .confirm-box {
   background: var(--azul-claro);
   border: 1px solid #d3e3ee;

@@ -11,8 +11,9 @@ index.html                          Página inicial — escolha do formulário
 forms/
   ├── pagamentos.html               Formulário de Pagamento
   ├── reembolso.html                Formulário de Reembolso
-  ├── diarias-colaboradores.html    Solicitação de Diárias para Colaboradores
-  └── diarias-bolsistas.html        Solicitação de Diárias para Bolsistas
+  ├── diarias.html                  Solicitação de Diárias (colaborador ou bolsista)
+  ├── diarias-colaboradores.html    Endereço antigo: redireciona para diarias.html?tipo=colaborador
+  └── diarias-bolsistas.html        Endereço antigo: redireciona para diarias.html?tipo=bolsista
 assets/
   ├── css/styles.css                Estilo compartilhado
   └── js/

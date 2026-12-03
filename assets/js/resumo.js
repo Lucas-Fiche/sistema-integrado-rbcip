@@ -15,6 +15,7 @@
     reembolso: "Reembolso",
     "diarias-colaboradores": "Diárias para Colaboradores",
     "diarias-bolsistas": "Diárias para Bolsistas",
+    diarias: "Diárias",
   };
 
   const DIA = 86400000;
@@ -176,8 +177,12 @@
     const valorEl = aside.querySelector(".rs-valor");
     const detalheTotal = aside.querySelector(".rs-detalhe-total");
     const terceiro = aside.querySelector(".rs-terceiro");
+    const tituloEl = aside.querySelector(".rs-titulo");
 
     function atualizar() {
+      // Diárias: o tipo (colaborador ou bolsista) é escolhido no próprio
+      // formulário e muda config.id; o título acompanha.
+      tituloEl.textContent = TITULOS[config && config.id] || "Solicitação";
       for (const { dd, ler } of linhas) {
         const v = ler();
         dd.textContent = v || "—";
