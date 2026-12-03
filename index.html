@@ -4,6 +4,19 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Formulários Institucionais — RBCIP</title>
+  <script>
+    // Link de convite ou de senha do Supabase que caiu na página inicial
+    // (acontece quando o endereço de retorno não está liberado em
+    // Authentication → URL Configuration): leva à página de definir a
+    // senha mantendo o fragmento (#access_token=...&type=recovery), que é
+    // de onde essa página tira a sessão. Sem esse fragmento, nada muda.
+    (function () {
+      var h = location.hash || "";
+      if (/(^#|&)type=(recovery|invite)(&|$)/.test(h) || /(^#|&)error_code=/.test(h)) {
+        location.replace("admin/redefinir.html" + h);
+      }
+    })();
+  </script>
   <link rel="icon" href="assets/img/favicon.ico" sizes="any" />
   <link rel="icon" type="image/png" href="assets/img/favicon-32.png" sizes="32x32" />
   <link rel="apple-touch-icon" href="assets/img/apple-touch-icon.png" />

@@ -52,10 +52,14 @@ consegue alterar status nem chamando a API direto.
 
    Ela usa `SUPABASE_URL` e `SUPABASE_SERVICE_ROLE_KEY`, que o Supabase já
    injeta. Nenhuma chave vai para o navegador.
-3. **Redirect URL:** confirme que a página de definir senha está em
-   **Authentication → URL Configuration → Redirect URLs**
-   (`https://solicitacoes.rbcip.org/admin/redefinir.html`). O convite e o link de
-   senha levam para lá.
+3. **Endereços de retorno:** em **Authentication → URL Configuration**:
+   - **Site URL:** `https://solicitacoes.rbcip.org`
+   - **Redirect URLs:** adicione `https://solicitacoes.rbcip.org/admin/redefinir.html`
+
+   O convite e o link de senha só levam à página de definir a senha se ela
+   estiver nessa lista; senão o Supabase manda para o Site URL (a página
+   inicial). A página inicial reconhece esses links e encaminha para a página
+   certa, mas configurar a lista evita o desvio.
 4. **E-mails no padrão visual da RBCIP:** o Supabase manda os e-mails de acesso
    com modelos próprios (em inglês). Troque pelos modelos prontos de
    [`supabase/templates/`](../supabase/templates/), no mesmo visual dos e-mails
