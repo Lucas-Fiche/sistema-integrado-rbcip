@@ -215,8 +215,11 @@ function ligarFiltros() {
 function popularProjetos() {
   const sel = $("f-projeto");
   const atual = sel.value;
-  const projetos = [...new Set(TODAS.map((s) => s.projeto).filter(Boolean))].sort((a, b) => a.localeCompare(b, "pt-BR"));
-  sel.replaceChildren(el("option", { value: "" }, "Todos"), ...projetos.map((p) => el("option", { value: p }, p)));
+  // "Sem projeto" (reembolso sem projeto) vai por último, com nome legível
+  const projetos = [...new Set(TODAS.map((s) => s.projeto).filter(Boolean))]
+    .sort((a, b) => (a === "Sem projeto") - (b === "Sem projeto") || a.localeCompare(b, "pt-BR"));
+  sel.replaceChildren(el("option", { value: "" }, "Todos"),
+    ...projetos.map((p) => el("option", { value: p }, p === "Sem projeto" ? "Nenhum projeto" : p)));
   if (projetos.includes(atual)) sel.value = atual;
 }
 
@@ -350,7 +353,7 @@ function cartao(grade, { titulo, sub, span = 6, id }) {
   grade.append(card);
   return {
     card, corpo, legenda,
-    tabela(cab, linhas, numericas = []) { tabelaBox.replaceChildren(tabela(cab, linhas, numericas)); },
+    tabela(cab, linhas, numericas = [], rodape = []) { tabelaBox.replaceChildren(tabela(cab, linhas, numericas, rodape)); },
     semTabela() { btn.remove(); },
   };
 }
@@ -792,12 +795,30 @@ function renderDestinos(grade, validas) {
 }
 
 function renderProjetos(grade, validas) {
-  const c = cartao(grade, { titulo: "Valor por projeto", sub: "Só as diárias informam o projeto", span: 4 });
+  // Informam o projeto: diárias e, desde a inclusão do campo, reembolsos.
+  // "Sem projeto" é uma escolha do reembolso e fica sempre separado, no fim;
+  // quem não informou (solicitações antigas, pagamentos) fica de fora.
+  const SEM = "Sem projeto";
   const m = new Map();
-  for (const s of validas) if (s.projeto) m.set(s.projeto, (m.get(s.projeto) || 0) + s._cent);
-  const itens = topComOutros([...m.entries()], 7).map(([nome, v]) => ({ nome, valor: v }));
+  for (const s of validas) {
+    if (!s.projeto) continue;
+    const a = m.get(s.projeto) || { cent: 0, qtd: 0 };
+    a.cent += s._cent; a.qtd++;
+    m.set(s.projeto, a);
+  }
+  const semInfo = validas.filter((s) => !s.projeto && s.formulario !== "pagamentos").length;
+  const c = cartao(grade, { titulo: "Valor por projeto", span: 4,
+    sub: "Diárias e reembolsos" + (semInfo ? ` · ${plural(semInfo, "solicitação antiga sem projeto fica", "solicitações antigas sem projeto ficam")} de fora` : "") });
+  const sem = m.get(SEM);
+  const projetos = [...m.entries()].filter(([k]) => k !== SEM).map(([k, v]) => [k, v.cent]);
+  const itens = topComOutros(projetos, sem ? 6 : 7).map(([nome, v]) => ({ nome, valor: v }));
+  if (sem) itens.push({ nome: "Nenhum projeto", valor: sem.cent });
   barrasRanqueadas(c.corpo, itens, fmtBRL);
-  c.tabela(["Projeto", "Valor solicitado"], itens.map((i) => [i.nome, fmtBRL(i.valor)]), [1]);
+  // A tabela traz todos os projetos, sem agrupar em "Outros"
+  const linhas = [...m.entries()].sort((a, b) => (a[0] === SEM) - (b[0] === SEM) || b[1].cent - a[1].cent)
+    .map(([k, v]) => [k === SEM ? "Nenhum projeto" : k, fmtInt(v.qtd), fmtBRL(v.cent)]);
+  const tot = [...m.values()].reduce((a, v) => ({ qtd: a.qtd + v.qtd, cent: a.cent + v.cent }), { qtd: 0, cent: 0 });
+  c.tabela(["Projeto", "Solicitações", "Valor solicitado"], linhas, [1, 2], [["Total", fmtInt(tot.qtd), fmtBRL(tot.cent)]]);
 }
 
 function renderCategorias(grade, validas) {

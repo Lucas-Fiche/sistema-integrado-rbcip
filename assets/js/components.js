@@ -165,6 +165,35 @@ function secaoDadosColaborador(opts = {}) {
     </section>`;
 }
 
+/* Reembolso: seção "Vínculo e projeto" (antes dos dados pessoais).
+   Preenche a lista de projetos com a opção de nenhum projeto no fim,
+   numera os dados pessoais como seção 2 e ajusta o título dela ao vínculo.
+   Deve rodar ANTES de ativarFormulario() (o rascunho restaurado dispara
+   o "change" e o título acompanha). */
+function ativarVinculoProjeto() {
+  preencherSelect("projeto", PROJETOS, "Selecione o projeto…");
+  const sel = document.getElementById("projeto");
+  if (sel) {
+    const sem = document.createElement("option");
+    sem.value = SEM_PROJETO;
+    sem.textContent = "Não faz parte de nenhum projeto";
+    sel.appendChild(sem);
+  }
+  const titulo = document.querySelector("#secao-colaborador .section-title");
+  const num = titulo && titulo.querySelector(".num");
+  if (num) num.textContent = "2";
+  const radios = [...document.querySelectorAll('input[name="vinculo"]')];
+  const aplicar = () => {
+    if (!titulo) return;
+    const v = (radios.find((r) => r.checked) || {}).value;
+    [...titulo.childNodes].forEach((c) => { if (c !== num) c.remove(); });
+    titulo.append(v === "Bolsista" ? "Dados do Bolsista" : "Dados do Colaborador");
+  };
+  radios.forEach((r) => r.addEventListener("change", aplicar));
+  const form = document.getElementById("form");
+  if (form) form.addEventListener("reset", () => setTimeout(aplicar, 0));
+}
+
 /* Injeta a Seção 1 no placeholder #secao-colaborador e popula os
    selects necessários. Deve rodar ANTES de ativarFormulario(). */
 function montarSecaoColaborador(opts = {}) {

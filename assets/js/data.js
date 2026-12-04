@@ -35,6 +35,11 @@ const BOLSISTAS = [
   "Zilma Ribeiro da Silva",
 ];
 
+// Valor gravado quando a despesa não pertence a nenhum projeto (reembolso).
+// Fica como um "projeto" próprio nos relatórios, separado de quem não
+// informou (solicitações antigas, sem o campo).
+const SEM_PROJETO = "Sem projeto";
+
 // Preenche um <select> a partir de uma lista de strings
 function preencherSelect(id, itens, placeholder) {
   const sel = document.getElementById(id);
@@ -44,6 +49,9 @@ function preencherSelect(id, itens, placeholder) {
     opt.value = "";
     opt.textContent = placeholder;
     opt.disabled = true;
+    // defaultSelected (atributo), não só selected: assim o "Limpar" do
+    // formulário volta para o placeholder em vez de cair no 1º item da lista
+    opt.defaultSelected = true;
     opt.selected = true;
     sel.appendChild(opt);
   }

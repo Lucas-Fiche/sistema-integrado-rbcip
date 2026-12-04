@@ -118,6 +118,9 @@
       ],
     }];
     const pedido = [];
+    if (form.querySelector('[name="vinculo"]')) {
+      pedido.push(["Vínculo", () => (form.querySelector('[name="vinculo"]:checked') || {}).value || ""]);
+    }
     if (campo("projeto")) pedido.push(["Projeto", () => texto("projeto")]);
     if (id === "pagamentos") {
       pedido.push(["Descrição", () => texto("descricao"), "longo"]);

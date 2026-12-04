@@ -81,7 +81,10 @@ const COL_DIARIAS = [
 
 const COLUNAS = {
   pagamentos: [COL_STATUS, COL_EMAIL, ...COL_INI, { h: "Chave PIX", g: (s) => campoDados(s, "Chave Pix (CPF)") }, COL_VALOR],
-  reembolso: [COL_STATUS, COL_EMAIL, ...COL_INI, { h: "Categoria", g: (s) => campoDados(s, "Categoria da Despesa") }, COL_VALOR],
+  reembolso: [COL_STATUS, COL_EMAIL, ...COL_INI,
+    { h: "Vínculo", g: (s) => campoDados(s, "Vínculo") },
+    { h: "Projeto", g: (s) => (s.projeto === "Sem projeto" ? "Nenhum projeto" : s.projeto || "—") },
+    { h: "Categoria", g: (s) => campoDados(s, "Categoria da Despesa") }, COL_VALOR],
   "diarias-colaboradores": COL_DIARIAS,
   "diarias-bolsistas": COL_DIARIAS,
 };

@@ -44,12 +44,54 @@
       </div>
 
       <form id="form" novalidate>
-        <!-- Seção 1 – Dados do Colaborador (bloco compartilhado) -->
+        <!-- Seção 1 – Vínculo e projeto: base do relatório de valor por projeto -->
+        <section class="form-section" id="secao-vinculo">
+          <h2 class="section-title"><span class="num">1</span>Vínculo e projeto</h2>
+
+          <div class="field" data-label="Vínculo" data-required="true">
+            <label id="vinculo-rotulo">Você está solicitando o reembolso como <span class="req">*</span></label>
+            <div class="options tipo-diaria" role="radiogroup" aria-labelledby="vinculo-rotulo">
+              <label class="option tipo-opcao">
+                <input type="radio" name="vinculo" value="Colaborador" />
+                <span>
+                  <strong class="tipo-opcao__nome">Colaborador</strong>
+                  <span class="tipo-opcao__texto">Integra a equipe do projeto <b>sem receber bolsa</b>: coordenação,
+                    equipe técnica ou administrativa, consultores e parceiros convidados.</span>
+                </span>
+              </label>
+              <label class="option tipo-opcao">
+                <input type="radio" name="vinculo" value="Bolsista" />
+                <span>
+                  <strong class="tipo-opcao__nome">Bolsista</strong>
+                  <span class="tipo-opcao__texto"><b>Recebe bolsa</b> vinculada a um projeto da RBCIP e já foi
+                    pré-cadastrado como bolsista.</span>
+                </span>
+              </label>
+            </div>
+            <span class="error"></span>
+          </div>
+
+          <div class="callout tipo-duvida">
+            <span class="i" aria-hidden="true"></span>
+            <span><b>Recebe bolsa do projeto?</b> Então é <b>Bolsista</b>. Se não recebe, é <b>Colaborador</b>.
+              Na dúvida, confirme com a coordenação do seu projeto antes de enviar.</span>
+          </div>
+
+          <div class="field" data-label="Projeto de Referência">
+            <label for="projeto">Escolha o Projeto de Referência <span class="req">*</span></label>
+            <span class="hint">O projeto ao qual a despesa pertence. Se a despesa não é de nenhum projeto,
+              escolha a última opção da lista.</span>
+            <select id="projeto" name="projeto" required></select>
+            <span class="error"></span>
+          </div>
+        </section>
+
+        <!-- Seção 2 – Dados do Colaborador (bloco compartilhado) -->
         <div id="secao-colaborador"></div>
 
-        <!-- Seção 2 – Detalhes da Despesa -->
+        <!-- Seção 3 – Detalhes da Despesa -->
         <section class="form-section">
-          <h2 class="section-title"><span class="num">2</span>Detalhes da Despesa</h2>
+          <h2 class="section-title"><span class="num">3</span>Detalhes da Despesa</h2>
 
           <div class="field" data-label="Categoria da Despesa" data-required="true">
             <label>Categoria da Despesa <span class="req">*</span></label>
@@ -86,9 +128,9 @@
           </div>
         </section>
 
-        <!-- Seção 3 – Comprovação -->
+        <!-- Seção 4 – Comprovação -->
         <section class="form-section">
-          <h2 class="section-title"><span class="num">3</span>Comprovação</h2>
+          <h2 class="section-title"><span class="num">4</span>Comprovação</h2>
 
           <div class="field" data-label="Anexar Comprovante/Recibo">
             <label>Anexar Comprovante/Recibo <span class="req">*</span></label>
@@ -140,6 +182,7 @@
   <script src="../assets/js/resumo.js"></script>
   <script>
     montarSecaoColaborador({ nome: "texto" });
+    ativarVinculoProjeto();
     ativarFormulario({ id: "reembolso", titulo: "Formulário de Reembolso", requerLogin: true });
     ativarResumo({ id: "reembolso" });
   </script>
