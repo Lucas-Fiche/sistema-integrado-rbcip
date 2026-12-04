@@ -312,6 +312,10 @@
 }
 .ac-tabela .num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .ac-tabela tbody tr:last-child td { border-bottom: 0; }
+/* Rodapé: "outros" e o total, que fecha com os indicadores */
+.ac-tabela tfoot td { border-top: 1px solid var(--border); border-bottom: 0; color: var(--muted); }
+.ac-tabela tfoot tr:last-child td { color: var(--text); font-weight: 700; border-top: 1px solid #c9d3dd; }
+.ac-nowrap { white-space: nowrap; }
 .ac-tabela td.ac-vazio { text-align: center; padding: 16px; }
 
 /* ---------- Dica (tooltip) ---------- */
@@ -369,7 +373,10 @@
   .ac-tabela th, .ac-tabela td { padding-left: 6px; padding-right: 6px; }
   /* 4+ colunas: cada linha vira um bloco "rótulo — valor" */
   .ac-tabela--empilha thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
-  .ac-tabela--empilha tbody tr { display: block; padding: 10px 2px; border-bottom: 1px solid #eef2f6; }
+  .ac-tabela--empilha tbody tr, .ac-tabela--empilha tfoot tr { display: block; padding: 10px 2px; border-bottom: 1px solid #eef2f6; }
+  .ac-tabela--empilha tfoot td, .ac-tabela--empilha tfoot tr:last-child td { border-top: 0; }
+  .ac-tabela--empilha tfoot tr:last-child { border-top: 1px solid #c9d3dd; border-bottom: 0; }
+  .ac-tabela--empilha tfoot td:empty { display: none; }
   .ac-tabela--empilha tbody tr:last-child { border-bottom: 0; }
   .ac-tabela--empilha td {
     display: flex; justify-content: space-between; align-items: baseline; gap: 12px;

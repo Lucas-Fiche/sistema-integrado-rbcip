@@ -220,8 +220,15 @@ function popularProjetos() {
   if (projetos.includes(atual)) sel.value = atual;
 }
 
-// Intervalo do período escolhido (datas inclusivas) e o período anterior
-// de mesma duração, para as comparações.
+// Intervalo do período escolhido (datas inclusivas) e o período anterior,
+// para as comparações. Mês e ano comparam com o mês/ano anterior pelo
+// calendário (novembro x outubro inteiro; 1 a 4/12 x 1 a 4/11); os demais,
+// com o mesmo número de dias logo antes.
+const ultimoDia = (ano, mes) => new Date(Date.UTC(ano, mes, 0)).getUTCDate(); // mes: 1-12
+function mesmoDiaNoMes(ano, mes, dia) { // mes: 1-12; dia cortado no fim do mês
+  const a = ano + Math.floor((mes - 1) / 12), m = ((mes - 1) % 12 + 12) % 12 + 1;
+  return `${a}-${String(m).padStart(2, "0")}-${String(Math.min(dia, ultimoDia(a, m))).padStart(2, "0")}`;
+}
 function intervalo() {
   const p = $("f-periodo").value;
   const h = hoje();
@@ -234,8 +241,18 @@ function intervalo() {
   if (de && ate && de > ate) [de, ate] = [ate, de];
   let anterior = null;
   if (de && ate) {
-    const n = difDias(de, ate) + 1;
-    anterior = { de: somaDias(de, -n), ate: somaDias(de, -1) };
+    const [ad, md, dd] = de.split("-").map(Number), [aa, ma, da] = ate.split("-").map(Number);
+    if (p === "mes" || p === "mes-anterior") {
+      // Mês fechado compara com o mês anterior inteiro; mês em curso, com os
+      // mesmos dias (1 a 4/12 x 1 a 4/11).
+      const fimDoMes = da === ultimoDia(aa, ma);
+      anterior = { de: mesmoDiaNoMes(ad, md - 1, 1), ate: mesmoDiaNoMes(aa, ma - 1, fimDoMes ? 31 : da) };
+    } else if (p === "ano") {
+      anterior = { de: `${ad - 1}-01-01`, ate: mesmoDiaNoMes(aa - 1, ma, da) };
+    } else {
+      const n = difDias(de, ate) + 1;
+      anterior = { de: somaDias(de, -n), ate: somaDias(de, -1) };
+    }
   }
   return { de, ate, anterior };
 }
@@ -338,15 +355,17 @@ function cartao(grade, { titulo, sub, span = 6, id }) {
   };
 }
 
-function tabela(cab, linhas, numericas = []) {
+function tabela(cab, linhas, numericas = [], rodape = []) {
   const num = new Set(numericas);
+  const linha = (l) => el("tr", {}, l.map((c, i) => el("td", { class: num.has(i) ? "num" : null, "data-rotulo": cab[i] }, c)));
   // Com 4+ colunas, a tabela vira lista empilhada no cartão estreito (CSS);
   // data-rotulo leva o nome da coluna para cada célula.
   return el("div", { class: "ac-tabela-wrap" }, el("table", { class: `ac-tabela${cab.length >= 4 ? " ac-tabela--empilha" : ""}` },
     el("thead", {}, el("tr", {}, cab.map((c, i) => el("th", { scope: "col", class: num.has(i) ? "num" : null }, c)))),
     el("tbody", {}, linhas.length
-      ? linhas.map((l) => el("tr", {}, l.map((c, i) => el("td", { class: num.has(i) ? "num" : null, "data-rotulo": cab[i] }, c))))
+      ? linhas.map(linha)
       : el("tr", {}, el("td", { colspan: cab.length, class: "ac-vazio" }, "Sem dados no recorte."))),
+    linhas.length > 0 && rodape.length > 0 ? el("tfoot", {}, rodape.map(linha)) : null,
   ));
 }
 
@@ -791,8 +810,6 @@ function renderCategorias(grade, validas) {
 }
 
 function renderBeneficiarios(grade, validas) {
-  const c = cartao(grade, { titulo: "Maiores beneficiários", sub: "Valor solicitado no recorte, sem as rejeitadas · CPF parcialmente oculto", span: 6 });
-  c.semTabela();
   const m = new Map();
   for (const s of validas) {
     const k = s._cpf || "nome:" + String(s.nome || "").toLowerCase();
@@ -801,9 +818,20 @@ function renderBeneficiarios(grade, validas) {
     if (s._dia > a.dia) { a.dia = s._dia; a.nome = s.nome || a.nome; }
     m.set(k, a);
   }
-  const top = [...m.values()].sort((a, b) => b.cent - a.cent).slice(0, 10);
+  const c = cartao(grade, { titulo: "Maiores beneficiários", span: 6,
+    sub: (m.size > 10 ? `Os 10 de maior valor entre ${fmtInt(m.size)} beneficiários` : "Valor por beneficiário") +
+      " · sem as rejeitadas · CPF parcialmente oculto" });
+  c.semTabela();
+  // Os 10 de maior valor, e o resto numa linha só: a tabela sempre fecha
+  // com o "Valor solicitado" dos indicadores (sem as rejeitadas).
+  const todos = [...m.values()].sort((a, b) => b.cent - a.cent);
+  const top = todos.slice(0, 10), resto = todos.slice(10);
+  const soma = (l, k) => l.reduce((a, b) => a + b[k], 0);
+  const rodape = [];
+  if (resto.length) rodape.push([plural(resto.length, "outro beneficiário", "outros beneficiários"), "", fmtInt(soma(resto, "qtd")), fmtBRL(soma(resto, "cent"))]);
+  if (todos.length) rodape.push(["Total", "", fmtInt(soma(todos, "qtd")), fmtBRL(soma(todos, "cent"))]);
   c.corpo.replaceChildren(tabela(["Beneficiário", "CPF", "Solicitações", "Valor"],
-    top.map((b) => [b.nome, mascaraCpf(b.cpf), fmtInt(b.qtd), fmtBRL(b.cent)]), [2, 3]));
+    top.map((b) => [b.nome, el("span", { class: "ac-nowrap" }, mascaraCpf(b.cpf)), fmtInt(b.qtd), fmtBRL(b.cent)]), [2, 3], rodape));
 }
 
 function renderDuplicidades(grade, validas) {
