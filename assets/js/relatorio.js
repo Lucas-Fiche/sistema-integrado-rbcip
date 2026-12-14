@@ -1,5 +1,5 @@
 /* =============================================================
-   Relatório de gastos (PDF ou Word) — painel de Acompanhamento
+   Relatório de gastos (PDF ou Word) - painel de Acompanhamento
    -------------------------------------------------------------
    O painel monta o "modelo" (números já calculados sobre o recorte
    dos filtros, só com solicitações pagas). Aqui só se desenha:
@@ -155,7 +155,7 @@
     return {
       periodos: {
         cab: [per.rotuloPeriodo, "Solicitações pagas", "Valor pago", "% do total"],
-        linhas: per.linhas.map((l) => [l.titulo, inteiro(l.qtd), brl(l.cent), m.kpis.totalCent ? pct(l.cent / m.kpis.totalCent) : "—"]),
+        linhas: per.linhas.map((l) => [l.titulo, inteiro(l.qtd), brl(l.cent), m.kpis.totalCent ? pct(l.cent / m.kpis.totalCent) : "-"]),
         rodape: [["Total", inteiro(m.kpis.qtd), brl(m.kpis.totalCent), "100%"]],
         num: [1, 2, 3],
       },
@@ -185,7 +185,8 @@
     await script(VENDOR + "jspdf/jspdf.plugin.autotable.min.js");
     const { jsPDF } = window.jspdf;
     const autoTable = window.autoTable;
-    const doc = new jsPDF({ unit: "mm", format: "a4" });
+    // compress: comprime o conteúdo; "FAST" nas imagens evita PDF de vários MB
+    const doc = new jsPDF({ unit: "mm", format: "a4", compress: true });
     const PW = 210, PH = 297, ML = 16, MR = 16, LW = PW - ML - MR;
     const logo = await logoPng().catch(() => null);
     const t = tabelasDo(m);
@@ -196,7 +197,7 @@
       doc.setFillColor(...misturar(COR.marca, COR.marca2, i / 69));
       doc.rect((PW / 70) * i, 0, PW / 70 + 0.3, faixa, "F");
     }
-    if (logo) doc.addImage(logo.dataUrl, "PNG", ML, 7.5, 15 * (1080 / 362), 15);
+    if (logo) doc.addImage(logo.dataUrl, "PNG", ML, 7.5, 15 * (1080 / 362), 15, "logo", "FAST");
     else { doc.setTextColor(255); doc.setFont("helvetica", "bold"); doc.setFontSize(18); doc.text("RBCIP", ML, 18); }
     doc.setTextColor(255); doc.setFont("helvetica", "bold"); doc.setFontSize(11);
     doc.text("Sistema de Solicitações", PW - MR, 14, { align: "right" });
@@ -220,15 +221,7 @@
       body: m.filtros, styles: { fontSize: 9, cellPadding: { top: 1.2, bottom: 1.2, left: 0, right: 2 }, textColor: hexRgb(COR.texto) },
       columnStyles: { 0: { cellWidth: 32, textColor: hexRgb(COR.suave) } },
     });
-    y = doc.lastAutoTable.finalY + 4;
-    if (m.notas.length) {
-      doc.setFont("helvetica", "normal"); doc.setFontSize(8); doc.setTextColor(...hexRgb(COR.suave));
-      for (const n of m.notas) {
-        const l = doc.splitTextToSize("• " + n, LW);
-        doc.text(l, ML, y); y += l.length * 3.6;
-      }
-    }
-    y += 5;
+    y = doc.lastAutoTable.finalY + 7;
 
     // Indicadores
     const kp = [
@@ -268,7 +261,7 @@
     const imagem = (url, proporcao) => {
       const h = LW * proporcao;
       if (y + h > LIMITE) { doc.addPage(); y = 20; }
-      doc.addImage(url, "PNG", ML, y, LW, h);
+      doc.addImage(url, "PNG", ML, y, LW, h, undefined, "FAST");
       y += h + 4;
     };
     const tabela = (tb, larg) => {
@@ -307,7 +300,7 @@
       doc.setPage(p);
       doc.setDrawColor(...hexRgb(COR.linha)); doc.line(ML, PH - 12, PW - MR, PH - 12);
       doc.setFont("helvetica", "normal"); doc.setFontSize(8); doc.setTextColor(...hexRgb(COR.suave));
-      doc.text(`RBCIP — Sistema de Solicitações · Relatório de gastos · ${m.escopo}`, ML, PH - 7);
+      doc.text(`RBCIP - Sistema de Solicitações · Relatório de gastos · ${m.escopo}`, ML, PH - 7);
       doc.text(`Página ${p} de ${total}`, PW - MR, PH - 7, { align: "right" });
     }
     return doc.output("blob");
@@ -414,7 +407,6 @@
       par(txt(m.escopo, { size: 26, bold: true }), { depois: 40 }),
       par(txt(`${m.periodo}  ·  Gerado em ${m.geradoEm}${m.geradoPor ? " por " + m.geradoPor : ""}`, { size: 18, cor: COR.suave }), { depois: 160 }),
       filtros,
-      ...m.notas.map((n) => par(txt("• " + n, { size: 16, cor: COR.suave }), { depois: 20 })),
       par(txt(""), { depois: 120 }),
       indicadores,
       ...titulo("Evolução dos valores pagos", `Valor pago por ${unidade}, pela data de envio da solicitação`),
@@ -432,14 +424,14 @@
 
     const documento = new D.Document({
       creator: "Sistema de Solicitações - RBCIP",
-      title: `Relatório de gastos — ${m.escopo}`,
+      title: `Relatório de gastos - ${m.escopo}`,
       styles: { default: { document: { run: { font: "Calibri", size: 20 } } } },
       sections: [{
         properties: { page: { size: { width: 11906, height: 16838 }, margin: { top: 1134, bottom: 1134, left: 1134, right: 1134 } } },
         footers: { default: new D.Footer({ children: [new D.Paragraph({
           tabStops: [{ type: D.TabStopType.RIGHT, position: LARG }],
           children: [
-            txt(`RBCIP — Relatório de gastos · ${m.escopo}`, { size: 16, cor: COR.suave }),
+            txt(`RBCIP - Relatório de gastos · ${m.escopo}`, { size: 16, cor: COR.suave }),
             new D.TextRun({ children: ["\tPágina ", D.PageNumber.CURRENT, " de ", D.PageNumber.TOTAL_PAGES], font: "Calibri", size: 16, color: hex(COR.suave) }),
           ],
         })] }) },

@@ -672,20 +672,17 @@ function modeloRelatorio() {
   const m = new Map();
   for (const s of pagas) {
     const k = s._cpf || "nome:" + String(s.nome || "").toLowerCase();
-    const a = m.get(k) || { nome: s.nome || "—", cpf: s._cpf, qtd: 0, cent: 0, dia: "" };
+    const a = m.get(k) || { nome: s.nome || "-", cpf: s._cpf, qtd: 0, cent: 0, dia: "" };
     a.qtd++; a.cent += s._cent;
     if (s._dia > a.dia) { a.dia = s._dia; a.nome = s.nome || a.nome; }
     m.set(k, a);
   }
   const todos = [...m.values()].sort((a, b) => b.cent - a.cent);
   const TOP = 15;
-  const top = todos.slice(0, TOP).map((b) => ({ nome: b.nome, cpf: b.cpf ? mascaraCpf(b.cpf) : "—", qtd: b.qtd, cent: b.cent }));
+  const top = todos.slice(0, TOP).map((b) => ({ nome: b.nome, cpf: b.cpf && b.cpf.length === 11 ? mascaraCpf(b.cpf) : "-", qtd: b.qtd, cent: b.cent }));
   const resto = todos.slice(TOP);
 
   const st = $("f-status").value;
-  const notas = ["Os valores são agrupados pela data de envio da solicitação."];
-  if (pj) notas.push("Pagamentos não informam projeto: entram só diárias e reembolsos com projeto informado.");
-  if (pj && pj !== "Sem projeto") notas.push("Reembolsos antigos sem projeto registrado não entram neste relatório.");
 
   const nomeArq = (pj || "todos-os-projetos").normalize("NFD").replace(/[\u0300-\u036f]/g, "")
     .replace(/[^A-Za-z0-9]+/g, "-").replace(/^-|-$/g, "").toLowerCase();
@@ -710,7 +707,6 @@ function modeloRelatorio() {
       n: m.size, top, total: { qtd: pagas.length, cent: total },
       outros: resto.length ? { n: resto.length, qtd: resto.reduce((a, b) => a + b.qtd, 0), cent: resto.reduce((a, b) => a + b.cent, 0) } : null,
     },
-    notas,
     arquivo: `relatorio-gastos-${nomeArq}-${ini}-a-${fim}`,
   };
 }
