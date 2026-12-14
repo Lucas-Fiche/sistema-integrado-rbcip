@@ -92,6 +92,18 @@ Se nenhum administrador conseguir entrar:
 update pessoas set papel = 'admin', painel_ativo = true where cpf = 'CPF_SO_DIGITOS';
 ```
 
+## Relatório de gastos (PDF ou Word)
+
+No **Acompanhamento**, o botão **Gerar relatório** baixa um relatório com os
+filtros atuais (período, formulário, projeto, beneficiário), sempre só com as
+solicitações **pagas**: valor total pago, quantidade, evolução por período,
+divisão por formulário e maiores beneficiários (CPF parcialmente oculto).
+
+- Funciona para qualquer projeto (ou todos) e para qualquer perfil do painel.
+- É gerado no próprio navegador: nada é enviado a outro serviço.
+- As bibliotecas ficam em `assets/vendor/jspdf` (PDF) e `assets/vendor/docx`
+  (Word), ambas com licença MIT, e só são baixadas quando alguém gera um relatório.
+
 ## Auditoria (quem alterou o quê)
 
 Toda mudança de status é registrada na tabela `submissoes_log` por uma trigger

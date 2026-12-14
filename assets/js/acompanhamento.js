@@ -47,6 +47,7 @@ let TODAS = [];
 let LOGS = new Map();      // submissao_id → [{ para, dia }] em ordem
 let LOGS_OK = false;
 let supa = null;
+let EU = null;             // quem está logado (nome no relatório)
 
 /* ---------- formatação ---------- */
 const fmtInt = (n) => Number(n || 0).toLocaleString("pt-BR");
@@ -73,6 +74,7 @@ const diaSemana = (dia) => new Date(utc(dia)).getUTCDay();      // 0 = domingo
 const fmtData = (dia) => { const [y, m, d] = dia.split("-"); return `${d}/${m}/${y}`; };
 const fmtDiaMes = (dia) => { const [, m, d] = dia.split("-"); return `${d}/${m}`; };
 const MESES = ["jan", "fev", "mar", "abr", "mai", "jun", "jul", "ago", "set", "out", "nov", "dez"];
+const MESES_EXTENSO = ["Janeiro", "Fevereiro", "Março", "Abril", "Maio", "Junho", "Julho", "Agosto", "Setembro", "Outubro", "Novembro", "Dezembro"];
 // Dias úteis de a até b: conta os dias de semana DEPOIS de a, até b inclusive
 function diasUteis(a, b) {
   let n = 0;
@@ -123,6 +125,7 @@ async function init() {
   areaLogin.innerHTML = "";
   areaDash.hidden = false;
   window.rbcipAuth.prepararPainel(dados);
+  EU = dados;
   document.getElementById("btn-sair").onclick = () => window.rbcipAuth.sair();
   ligarFiltros();
   await carregar();
@@ -210,6 +213,7 @@ function ligarFiltros() {
     render();
   });
   $("f-atualizar").addEventListener("click", carregar);
+  $("f-relatorio").addEventListener("click", () => window.rbcipRelatorio.abrir(modeloRelatorio));
 }
 
 function popularProjetos() {
@@ -260,8 +264,10 @@ function intervalo() {
   return { de, ate, anterior };
 }
 
-function aplicaFiltros(lista, de, ate) {
-  const f = $("f-formulario").value, st = $("f-status").value, pj = $("f-projeto").value;
+// opts.status substitui o filtro de situação da tela (o relatório usa só "pago")
+function aplicaFiltros(lista, de, ate, opts = {}) {
+  const f = $("f-formulario").value, pj = $("f-projeto").value;
+  const st = opts.status !== undefined ? opts.status : $("f-status").value;
   const semAcento = (t) => String(t || "").normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
   const busca = semAcento($("f-busca").value.trim());
   const buscaCpf = busca.replace(/\D/g, "");
@@ -523,14 +529,15 @@ function medidor(pct, rotulo) {
 }
 
 /* ---------- Períodos do eixo do tempo (dia, semana ou mês, pela duração) ---------- */
-function periodos(de, ate) {
+// limites: até quantos dias agrupa por dia e por semana (acima disso, por mês)
+function periodos(de, ate, limites = { dia: 31, semana: 182 }) {
   const n = difDias(de, ate) + 1;
   const out = [];
-  if (n <= 31) {
+  if (n <= limites.dia) {
     for (let d = de; d <= ate; d = somaDias(d, 1)) out.push({ chave: d, de: d, ate: d, rotulo: fmtDiaMes(d), titulo: fmtData(d) });
     return { tipo: "dia", lista: out };
   }
-  if (n <= 182) {
+  if (n <= limites.semana) {
     let ini = somaDias(de, -((diaSemana(de) + 6) % 7)); // segunda-feira
     for (; ini <= ate; ini = somaDias(ini, 7)) {
       const fim = somaDias(ini, 6);
@@ -624,6 +631,88 @@ function render() {
   renderCategorias(grade, validas);
   renderBeneficiarios(grade, validas);
   renderDuplicidades(grade, validas);
+}
+
+/* ---------- Relatório de gastos (PDF/Word) ----------
+   Mesmo recorte da tela (período, formulário, projeto, beneficiário),
+   mas sempre só com as solicitações PAGAS. O desenho fica em relatorio.js. */
+function modeloRelatorio() {
+  const { de, ate } = intervalo();
+  const pagas = aplicaFiltros(TODAS, de, ate, { status: "pago" });
+  const soma = (l) => l.reduce((a, s) => a + s._cent, 0);
+  const total = soma(pagas);
+  const sel = (id) => { const e = $(id); return e.value ? e.options[e.selectedIndex].text : ""; };
+  const pj = $("f-projeto").value;
+  const escopo = !pj ? "Todos os projetos" : pj === "Sem projeto" ? "Solicitações sem projeto" : `Projeto ${pj}`;
+
+  // Período: o escolhido, ou da primeira à última solicitação paga
+  const ini = de || (pagas.length ? pagas.reduce((m, s) => (s._dia < m ? s._dia : m), pagas[0]._dia) : hoje());
+  const fim = ate || hoje();
+  const periodoTxt = de || ate
+    ? `${fmtData(ini)} a ${fmtData(fim)}`
+    : `Todo o período (${fmtData(ini)} a ${fmtData(fim)})`;
+
+  // Evolução: por dia até 14 dias, por semana até ~3 meses, senão por mês
+  const { tipo, lista: pers } = periodos(ini, fim, { dia: 14, semana: 92 });
+  const linhas = pers.map((p) => {
+    const l = pagas.filter((s) => s._dia >= p.de && s._dia <= p.ate);
+    // Semanas cortadas pelo início/fim do recorte mostram só os dias de dentro
+    const d1 = p.de < ini ? ini : p.de, d2 = p.ate > fim ? fim : p.ate;
+    const rotulo = tipo === "semana" ? fmtDiaMes(d1) : p.rotulo;
+    const titulo = tipo === "mês" ? `${MESES_EXTENSO[Number(p.de.slice(5, 7)) - 1]} de ${p.de.slice(0, 4)}`
+      : tipo === "semana" ? (d1 === d2 ? fmtData(d1) : `${fmtData(d1)} a ${fmtData(d2)}`) : p.titulo;
+    return { rotulo, titulo, qtd: l.length, cent: soma(l) };
+  });
+
+  const formularios = FORMS.map((f) => {
+    const l = pagas.filter((s) => s.formulario === f.id);
+    return { nome: f.nome, cor: f.cor, qtd: l.length, cent: soma(l), pct: total ? soma(l) / total : 0 };
+  }).filter((f) => f.qtd).sort((a, b) => b.cent - a.cent);
+
+  const m = new Map();
+  for (const s of pagas) {
+    const k = s._cpf || "nome:" + String(s.nome || "").toLowerCase();
+    const a = m.get(k) || { nome: s.nome || "—", cpf: s._cpf, qtd: 0, cent: 0, dia: "" };
+    a.qtd++; a.cent += s._cent;
+    if (s._dia > a.dia) { a.dia = s._dia; a.nome = s.nome || a.nome; }
+    m.set(k, a);
+  }
+  const todos = [...m.values()].sort((a, b) => b.cent - a.cent);
+  const TOP = 15;
+  const top = todos.slice(0, TOP).map((b) => ({ nome: b.nome, cpf: b.cpf ? mascaraCpf(b.cpf) : "—", qtd: b.qtd, cent: b.cent }));
+  const resto = todos.slice(TOP);
+
+  const st = $("f-status").value;
+  const notas = ["Os valores são agrupados pela data de envio da solicitação."];
+  if (pj) notas.push("Pagamentos não informam projeto: entram só diárias e reembolsos com projeto informado.");
+  if (pj && pj !== "Sem projeto") notas.push("Reembolsos antigos sem projeto registrado não entram neste relatório.");
+
+  const nomeArq = (pj || "todos-os-projetos").normalize("NFD").replace(/[\u0300-\u036f]/g, "")
+    .replace(/[^A-Za-z0-9]+/g, "-").replace(/^-|-$/g, "").toLowerCase();
+  return {
+    escopo,
+    periodo: periodoTxt,
+    geradoEm: new Date().toLocaleDateString("pt-BR", { timeZone: TZ }) + " às " +
+      new Date().toLocaleTimeString("pt-BR", { timeZone: TZ, hour: "2-digit", minute: "2-digit" }),
+    geradoPor: (EU && EU.nome) || "",
+    filtros: [
+      ["Projeto", pj ? sel("f-projeto") : "Todos"],
+      ["Período", periodoTxt],
+      ["Formulário", sel("f-formulario") || "Todos"],
+      ...($("f-busca").value.trim() ? [["Beneficiário", $("f-busca").value.trim()]] : []),
+      ["Situação", "Somente solicitações pagas"],
+    ],
+    avisoSituacao: st && st !== "pago" ? `O filtro de situação do painel (“${sel("f-status")}”) não vale para o relatório.` : "",
+    kpis: { totalCent: total, qtd: pagas.length, ticketCent: pagas.length ? Math.round(total / pagas.length) : 0, beneficiarios: m.size },
+    evolucao: { tipo, rotuloPeriodo: { "mês": "Mês", semana: "Semana", dia: "Dia" }[tipo], linhas },
+    formularios,
+    beneficiarios: {
+      n: m.size, top, total: { qtd: pagas.length, cent: total },
+      outros: resto.length ? { n: resto.length, qtd: resto.reduce((a, b) => a + b.qtd, 0), cent: resto.reduce((a, b) => a + b.cent, 0) } : null,
+    },
+    notas,
+    arquivo: `relatorio-gastos-${nomeArq}-${ini}-a-${fim}`,
+  };
 }
 
 function variacao(atual, anterior) {
